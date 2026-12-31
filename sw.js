@@ -1,0 +1,2 @@
+self.addEventListener('push',e=>{let d={};try{d=e.data.json()}catch{};e.waitUntil(self.registration.showNotification(d.title||'🎄 Новый год',{body:d.body||'До Нового года остался 1 час!',tag:d.tag||'newyear-hour',icon:'/icon.png',data:{url:'/'}}));});
+self.addEventListener('notificationclick',e=>{e.notification.close();e.waitUntil(clients.matchAll({type:'window',includeUncontrolled:true}).then(ws=>{for(const w of ws){if(new URL(w.url).origin===self.location.origin)return w.focus();}return clients.openWindow('/');}));});

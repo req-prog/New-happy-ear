@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru"><head><link rel="manifest" href="/manifest.webmanifest"><meta name="theme-color" content="#07132b"><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>Новый год 2027</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#05091f;font-family:system-ui,sans-serif;color:white}#ny{position:relative;height:100dvh;min-height:450px;overflow:hidden;background:#07132b;isolation:isolate}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}.head{position:absolute;top:5%;width:100%;text-align:center;pointer-events:none}.label{font-size:12px;letter-spacing:5px;color:#ffe5a0;font-weight:700}.year{font-size:clamp(72px,20vw,120px);font-weight:900;line-height:1.05;letter-spacing:-5px;background:linear-gradient(#fff 10%,#ffe8a0 40%,#d99a32 75%,#fff0b0);background-clip:text;-webkit-background-clip:text;color:transparent;filter:drop-shadow(0 0 16px #f4c76766)}.clock{display:flex;justify-content:center;align-items:center;gap:7px;margin-top:8px}.clock b{font-size:clamp(29px,8vw,46px);font-variant-numeric:tabular-nums;padding:8px 11px;background:#122448cc;border:1px solid #9dcaff88;border-radius:15px;box-shadow:0 0 18px #76adff33}.clock i{font-style:normal;color:#ffdf91}.units{display:flex;justify-content:center;gap:23px;font-size:10px;color:#c5dafa;margin-top:5px}.tools{position:absolute;bottom:24px;left:0;right:0;display:flex;justify-content:center;gap:8px}button{background:#10264be8;color:#fff;border:1px solid #9fcfff88;border-radius:14px;padding:10px 17px;font-size:19px;cursor:pointer}button.on{background:#427bb5;box-shadow:0 0 14px #83ceff99}.bottom{position:absolute;bottom:15px;width:100%;text-align:center}#preview{font-size:12px;padding:6px 15px;border-radius:20px}#event{position:absolute;inset:0;display:none;align-items:center;justify-content:center;flex-direction:column;pointer-events:none;text-align:center;color:#fff3bd;font-weight:900;text-shadow:0 0 20px #ffc44e,0 3px 8px #000;z-index:3}
+#sound{position:absolute;top:12px;right:12px;padding:8px 12px;font-size:17px;z-index:5}#push{position:absolute;top:12px;left:12px;padding:8px 11px;font-size:13px;z-index:5}#notice{position:absolute;top:32%;left:5%;width:90%;padding:14px;text-align:center;background:#152b51ed;border:1px solid #ffdc8d;border-radius:16px;color:#ffe9ac;font-weight:700;z-index:4;display:none;pointer-events:none;box-shadow:0 0 25px #eab95b55}
+#testpush{position:absolute;top:56px;left:12px;padding:8px 11px;font-size:13px;z-index:5}
+</style></head><body><main id="ny"><canvas id="scene"></canvas><div class="head"><div class="label">✦ НОВЫЙ ГОД ✦</div><div class="year">2027</div><div class="clock"><b id="h">00</b><i>:</i><b id="m">00</b><i>:</i><b id="s">00</b></div><div class="units"><span>Часы</span><span>Минуты</span><span>Секунды</span></div></div><div id="event"></div><div class="tools"><button data-mode="snow" class="on">❄️</button><button data-mode="man">☃️</button><button data-mode="fire">🎆</button><button id="reset">↻</button></div><button id="push" type="button">🔔 Уведомления</button><button id="testpush" type="button">🧪 Тест 30 сек</button><button id="sound" aria-label="Включить звук">🔇</button><div id="notice" role="status" aria-live="polite"></div></main>
+<script>
+(()=>{
+const root=document.querySelector('#ny'),c=root.querySelector('canvas'),g=c.getContext('2d'),ev=root.querySelector('#event');
+let W,H,mode='snow',flakes=[],men=[],sparks=[],stars=[],conf=[],drag=null,last=0,auto=0,celebrated=false,prev=-1,until=0;
+const rand=(a,b)=>a+Math.random()*(b-a),colors=['#ffd56b','#ff76b5','#77dfff','#bd9aff','#85ffcf','#ffffff'];
+const pick=()=>colors[Math.floor(rand(0,colors.length))];
+function resize(){W=root.clientWidth;H=root.clientHeight;let d=Math.min(devicePixelRatio||1,2);c.width=W*d;c.height=H*d;g.setTransform(d,0,0,d,0,0);stars=Array.from({length:110},()=>({x:rand(0,W),y:rand(0,H*.8),r:rand(.4,1.5),p:rand(0,7)}));}
+function flake(x,y,vx,vy){flakes.push({x,y,vx,vy,r:rand(3,8),a:rand(0,6),spin:rand(-.03,.03)});if(flakes.length>280)flakes.shift();}
+function circle(x,y,r,col){g.fillStyle=col;g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();}
+function line(x,y,a,b,col,w){g.strokeStyle=col;g.lineWidth=w;g.lineCap='round';g.beginPath();g.moveTo(x,y);g.lineTo(a,b);g.stroke();}
+function burst(x,y){if(sound){tone(90,.28,.045,'triangle');tone(420,.22,.025,'sine',.04);}let col=pick();for(let i=0;i<95;i++){let a=rand(0,6.283),v=rand(1,4.8);sparks.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:1,col,decay:rand(.009,.02)});}}
+function ball(x,y,r){let q=g.createRadialGradient(x-r*.35,y-r*.4,1,x,y,r);q.addColorStop(0,'#fff');q.addColorStop(.6,'#e1f3ff');q.addColorStop(1,'#85add6');circle(x,y,r,q);}
+function man(x,y){g.save();g.translate(x,y);line(-12,-34,-36,-51,'#996b42',4);line(12,-34,36,-52,'#996b42',4);ball(0,-20,23);ball(0,-49,17);ball(0,-74,13);circle(-5,-77,2,'#19243a');circle(5,-77,2,'#19243a');g.fillStyle='#ff992e';g.beginPath();g.moveTo(0,-72);g.lineTo(17,-69);g.lineTo(0,-67);g.fill();for(let i=0;i<3;i++)circle(0,-47+i*12,2.4,'#273b52');g.fillStyle='#e44759';g.fillRect(-15,-64,30,7);g.fillRect(6,-60,7,17);g.fillStyle='#14223c';g.fillRect(-12,-96,24,14);g.fillRect(-17,-84,34,4);g.restore();}
+function tree(x,y,h){g.fillStyle='#173c4c';for(let j=0;j<3;j++){let t=y-h+j*h*.23;g.beginPath();g.moveTo(x,t);g.lineTo(x-h*.29,t+h*.48);g.lineTo(x+h*.29,t+h*.48);g.fill();g.fillStyle='#c2dfef';g.beginPath();g.moveTo(x,t);g.lineTo(x-h*.13,t+h*.23);g.lineTo(x+h*.12,t+h*.23);g.fill();g.fillStyle='#173c4c';}}
+function pos(e){let r=c.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+c.addEventListener('pointerdown',e=>{c.setPointerCapture(e.pointerId);let p=pos(e);if(mode==='man'){tone(440,.2,.06);tone(660,.25,.04,'sine',.1);men.push({x:Math.max(36,Math.min(W-36,p.x)),y:Math.max(H*.72,Math.min(H-92,p.y))});if(men.length>10)men.shift();}else if(mode==='fire'){burst(p.x,p.y);}else{snowSound();drag={...p,t:performance.now()};for(let i=0;i<10;i++)flake(p.x+rand(-12,12),p.y+rand(-12,12),rand(-1,1),rand(-1,1));}});
+c.addEventListener('pointermove',e=>{if(!drag)return;snowSound();let p=pos(e),t=performance.now(),dt=Math.max(12,t-drag.t),vx=Math.max(-12,Math.min(12,(p.x-drag.x)/dt*16)),vy=Math.max(-12,Math.min(12,(p.y-drag.y)/dt*16));for(let i=0;i<4;i++)flake(p.x+rand(-6,6),p.y+rand(-6,6),vx+rand(-1,1),vy+rand(-1,1));drag={...p,t};});
+c.addEventListener('pointerup',()=>drag=null);c.addEventListener('pointercancel',()=>drag=null);
+root.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>{mode=b.dataset.mode;root.querySelectorAll('[data-mode]').forEach(x=>x.classList.toggle('on',x===b));});
+root.querySelector('#reset').onclick=()=>{men=[];flakes=[];sparks=[];conf=[];for(let i=0;i<65;i++)flake(rand(0,W),rand(0,H),0,rand(.3,.8));};
+function show(html){ev.innerHTML=html;ev.style.display='flex';ev.animate([{transform:'scale(.4)',opacity:0},{transform:'scale(1.12)',opacity:1},{transform:'scale(1)',opacity:1}],{duration:650,easing:'ease-out'});}
+function celebrate(){chime();show('<div style="font-size:clamp(26px,8vw,48px)">🎉 С Новым годом! 🎉</div><div style="font-size:clamp(70px,20vw,120px)">2027</div>');until=Date.now()+15000;for(let i=0;i<30;i++)setTimeout(()=>burst(rand(W*.08,W*.92),rand(H*.08,H*.65)),i*250);for(let i=0;i<180;i++)conf.push({x:rand(0,W),y:rand(-H,0),vx:rand(-1,1),vy:rand(1,3),a:rand(0,6),col:pick()});}
+// Звук синтезируется локально, без загрузки аудиофайлов.
+let audio=null, sound=false, lastSnow=0;
+const soundBtn=root.querySelector('#sound');
+function tone(freq,duration=.18,volume=.07,type='sine',delay=0){
+ if(!sound||!audio||audio.state!=='running')return;
+ const t=audio.currentTime+delay, o=audio.createOscillator(), v=audio.createGain();
+ o.type=type;o.frequency.setValueAtTime(freq,t);v.gain.setValueAtTime(0,t);v.gain.linearRampToValueAtTime(volume,t+.015);v.gain.exponentialRampToValueAtTime(.001,t+duration);o.connect(v);v.connect(audio.destination);o.start(t);o.stop(t+duration+.02);
+}
+function chime(){[523,659,784,1047].forEach((f,i)=>tone(f,.38,.07,'sine',i*.13));}
+soundBtn.onclick=async()=>{try{if(!audio)audio=new (window.AudioContext||window.webkitAudioContext)();await audio.resume();sound=!sound;soundBtn.textContent=sound?'🔊':'🔇';soundBtn.setAttribute('aria-label',sound?'Выключить звук':'Включить звук');if(sound)chime();}catch(e){sound=false;soundBtn.textContent='🔇';}};
+function snowSound(){let t=performance.now();if(t-lastSnow>110){tone(1100+Math.random()*400,.12,.025);lastSnow=t;}}
+function hourNotice(){const n=root.querySelector('#notice');n.textContent='⏰ До Нового года остался 1 час!';n.style.display='block';chime();setTimeout(()=>n.style.display='none',15000);}
+
+// Полночь в часовом поясе UTC+5, как в исходном таймере.
+const target=new Date('2027-01-01T00:00:00+05:00').getTime();
+let hourNotified=false;
+const pushBtn=root.querySelector('#push');
+function message(t){const n=root.querySelector('#notice');n.textContent=t;n.style.display='block';setTimeout(()=>n.style.display='none',7000);}
+function keyBytes(s){const p='='.repeat((4-s.length%4)%4);return Uint8Array.from(atob((s+p).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));}
+async function api(path,options){const r=await fetch(path,options);if(!r.ok)throw Error('server');return r.json();}
+async function initPush(){if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.isSecureContext){pushBtn.textContent='🔕 Нужен HTTPS';return;}try{const reg=await navigator.serviceWorker.register('/sw.js');await navigator.serviceWorker.ready;const sub=await reg.pushManager.getSubscription();if(sub)pushBtn.textContent='🔔 Включено';}catch(e){pushBtn.textContent='🔕 Push недоступен';}}
+pushBtn.addEventListener('click',async()=>{try{if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.isSecureContext)throw Error('HTTPS');const permission=await Notification.requestPermission();if(permission!=='granted'){message('Разреши уведомления в настройках браузера.');return;}const reg=await navigator.serviceWorker.ready;const data=await api('/api/key');let sub=await reg.pushManager.getSubscription();if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:keyBytes(data.key)});await api('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(sub)});pushBtn.textContent='🔔 Включено';message('Push включён. Напоминание придёт за час до Нового года.');}catch(e){message('Не удалось включить push. Проверь HTTPS и сервер.');}});
+root.querySelector('#testpush').onclick=async()=>{
+ const btn=root.querySelector('#testpush');
+ try{
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!window.isSecureContext)throw Error('HTTPS');
+  const reg=await navigator.serviceWorker.ready;
+  const sub=await reg.pushManager.getSubscription();
+  if(!sub){message('Сначала включи уведомления.');return;}
+  const payload=JSON.stringify(sub);
+  await api('/api/subscribe',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
+  await api('/api/test',{method:'POST',headers:{'Content-Type':'application/json'},body:payload});
+  message('Тестовый push запланирован через 30 секунд.');
+  btn.disabled=true;let n=30;btn.textContent='⏳ '+n+' с';
+  const timer=setInterval(()=>{n--;if(n<=0){clearInterval(timer);btn.disabled=false;btn.textContent='🧪 Тест 30 сек';}else btn.textContent='⏳ '+n+' с';},1000);
+ }catch(e){message('Не удалось запланировать push. Проверь HTTPS и сервер.');}
+};
+initPush();
+function sendHourPush(){} // Системный push отправляет сервер, даже если страница закрыта.
+function tick(){let s=Math.max(0,Math.ceil((target-Date.now())/1000));if(!hourNotified&&s>0&&s<=3600){hourNotified=true;hourNotice();sendHourPush();}let parts=[Math.floor(s/3600),Math.floor(s/60)%60,s%60];['h','m','s'].forEach((id,i)=>root.querySelector('#'+id).textContent=String(parts[i]).padStart(2,'0'));if(s>0&&s<=10&&s!==prev){tone(700,.18,.07);show('<div style="font-size:100px">'+s+'</div>');}if(s===0&&!celebrated){celebrated=true;celebrate();}if(until&&Date.now()>until){ev.style.display='none';until=0;}prev=s;}
+function draw(t){let dt=Math.min(2,(t-last)/16.67||1);last=t;
+let bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#05091f');bg.addColorStop(.55,'#16345e');bg.addColorStop(1,'#6795b8');g.fillStyle=bg;g.fillRect(0,0,W,H);
+let glow=g.createRadialGradient(W*.5,H*.55,0,W*.5,H*.55,W*.7);glow.addColorStop(0,'#9b76ce44');glow.addColorStop(1,'#00000000');g.fillStyle=glow;g.fillRect(0,0,W,H);
+for(let s of stars){g.globalAlpha=.5+.4*Math.sin(t*.001+s.p);circle(s.x,s.y,s.r,'#fff');}g.globalAlpha=1;
+for(let i=0;i<14;i++)tree(i*W/13,H*.77,35+i*29%58);
+g.fillStyle='#bdd7ea';g.beginPath();g.moveTo(0,H*.77);g.quadraticCurveTo(W*.3,H*.72,W*.55,H*.78);g.quadraticCurveTo(W*.8,H*.82,W,H*.75);g.lineTo(W,H);g.lineTo(0,H);g.fill();
+for(let m of men)man(m.x,m.y);
+for(let f of flakes){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=Math.pow(.985,dt);f.vy+=(.5-f.vy)*.008*dt;f.a+=f.spin*dt;if(f.y>H*.82){f.y=-8;f.x=rand(0,W);f.vy=rand(.3,.9);}if(f.x< -10)f.x=W+5;if(f.x>W+10)f.x=-5;g.save();g.translate(f.x,f.y);g.rotate(f.a);for(let i=0;i<6;i++){g.rotate(Math.PI/3);line(0,0,0,-f.r,'#e3f5ff',1.2);line(-f.r*.3,-f.r*.65,0,-f.r*.35,'#e3f5ff',1);line(0,-f.r*.35,f.r*.3,-f.r*.65,'#e3f5ff',1);}g.restore();}
+if(t-auto>3000){burst(rand(W*.1,W*.9),rand(H*.1,H*.55));auto=t;}
+sparks=sparks.filter(p=>p.life>0);for(let p of sparks){g.globalAlpha=p.life;line(p.x,p.y,p.x-p.vx*3,p.y-p.vy*3,p.col,2);p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=.035*dt;p.life-=p.decay*dt;}g.globalAlpha=1;
+conf=conf.filter(p=>p.y<H+15);for(let p of conf){p.x+=p.vx*dt;p.y+=p.vy*dt;p.a+=.04*dt;g.save();g.translate(p.x,p.y);g.rotate(p.a);g.fillStyle=p.col;g.fillRect(-3,-5,6,10);g.restore();}requestAnimationFrame(draw);}
+new ResizeObserver(resize).observe(root);resize();for(let i=0;i<75;i++)flake(rand(0,W),rand(0,H*.8),0,rand(.3,.9));requestAnimationFrame(draw);tick();setInterval(tick,100);
+})();
+</script></body></html>
